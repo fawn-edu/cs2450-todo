@@ -10,11 +10,11 @@
 #include "task_controller.hpp"
 
 class task_view {
-  public:
+public:
 	explicit task_view(task_controller &controller);
 	void run();
 
-  private:
+private:
 	static void new_task_cb(Fl_Widget *widget, void *data);
 	static void edit_task_cb(Fl_Widget *widget, void *data);
 	static void complete_task_cb(Fl_Widget *widget, void *data);

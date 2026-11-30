@@ -8,7 +8,10 @@
 
 using std::string_view, std::operator""sv;
 
-// Lol how is something like this not already in the standard library?
+/// @brief Returns a `string_view` with all leading and trailing ASCII
+/// whitespace removed
+/// @details How is something like this not already in the standard
+/// library?
 static string_view strip_whitespace(string_view s) {
 	constexpr auto w = " \f\n\r\t\v";
 	auto first = s.find_first_not_of(w);
@@ -28,7 +31,7 @@ static char parse_priority(string_view &serialized) {
 	return static_cast<char>(std::toupper(raw[1]));
 }
 
-static auto parse_date(string_view &serialized) {
+static std::chrono::sys_seconds parse_date(string_view &serialized) {
 	const auto end = std::min(serialized.find_first_of(' '), serialized.size() - 1);
 	auto raw = serialized.substr(0, end);
 	auto sraw = std::string{raw}; // XXX: sscanf needs null-terminated string
