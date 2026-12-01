@@ -3,7 +3,8 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
-#include <syncstream>
+#include <format>
+#include <mutex>
 
 /// @brief Logger singleton
 /// @details This is global state. Don't let Robert C. Martin convince
@@ -23,29 +24,52 @@
 /// respectively.
 class log {
 public:
-	/// @brief Obtain a stream with which to log debug info
-	/// @details Input to the stream is automatically prefixed with the current timestamp and "DEBUG".
+	/// @brief Prints a formatted debug message to the log file
+	/// @details The formatted message is automatically prefixed with
+	/// the current timestamp and "DEBUG".
 	/// @note This stream has no effect when compiled with `NDEBUG`.
-	static std::osyncstream debug()
+	template<typename... Args>
+	static void debug(std::format_string<Args...> fmt, Args&&... args) {
 #ifndef NDEBUG
-	{ return std::osyncstream{f} << std::chrono::system_clock::now() << " DEBUG "; }
-#else
-	{ return std::ostream{nullptr}; }
+		if (!f.is_open()) return; // Can't log without log file
+		std::lock_guard guard{lock};
+		f << std::chrono::system_clock::now() << " DEBUG " << std::format(fmt, std::forward<Args>(args)...) << '\n';
 #endif
+	}
 
-	/// @brief Obtain a stream with which to log info
-	/// @details Input to the stream is automatically prefixed with the current timestamp and "INFO".
-	static std::osyncstream info() { return std::osyncstream{f} << std::chrono::system_clock::now()  << " INFO  "; }
+	/// @brief Prints a formatted info message to the log file
+	/// @details The formatted message is automatically prefixed with
+	/// the current timestamp and "INFO".
+	template<typename... Args>
+	static void info(std::format_string<Args...> fmt, Args&&... args) {
+		if (!f.is_open()) return; // Can't log without log file
+		std::lock_guard guard{lock};
+		f << std::chrono::system_clock::now() << " DEBUG " << std::format(fmt, std::forward<Args>(args)...) << '\n';
+	}
 
-	/// @brief Obtain a stream with which to log a warning
-	/// @details Input to the stream is automatically prefixed with the current timestamp and "WARN".
-	static std::osyncstream warn() { return std::osyncstream{f} << std::chrono::system_clock::now()  << " WARN  "; }
+	/// @brief Prints a formatted info message to the log file
+	/// @details The formatted message is automatically prefixed with
+	/// the current timestamp and "WARN".
+	template<typename... Args>
+	static void warn(std::format_string<Args...> fmt, Args&&... args) {
+		if (!f.is_open()) return; // Can't log without log file
+		std::lock_guard guard{lock};
+		f << std::chrono::system_clock::now() << " WARN " << std::format(fmt, std::forward<Args>(args)...) << '\n';
+	}
 
-	/// @brief Obtain a stream with which to log an error
-	/// @details Input to the stream is automatically prefixed with the current timestamp and "ERROR".
-	// TODO: Is there a way to automatically clone whatever is written to the osyncstream to std::cerr?
-	static std::osyncstream error() { return std::osyncstream{f} << std::chrono::system_clock::now() << " ERROR "; }
+	/// @brief Prints a formatted info message to the log file
+	/// @details The formatted message is automatically prefixed with
+	/// the current timestamp and "ERROR".
+	template<typename... Args>
+	static void error(std::format_string<Args...> fmt, Args&&... args) {
+		const auto msg = std::format(fmt, std::forward<Args>(args)...) + '\n';
+		fputs(msg.c_str(), stderr);
+		if (!f.is_open()) return; // Can't log without log file
+		std::lock_guard guard{lock};
+		f << std::chrono::system_clock::now() << " ERROR " << msg;
+	}
 private:
+	static inline std::mutex lock;
 	static inline std::ofstream f = []{
 		auto it = std::ofstream{"todo.log", std::ios::app};
 		if (!it.is_open()) fputs("could not open todo.log for writing\n", stderr);

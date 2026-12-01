@@ -9,6 +9,9 @@
 #include "log.hpp"
 #include "task_controller.hpp"
 
+// TODO(fawn): Log actual task info rather than useless indicies (Clang
+// doesn't implement std::formatter for std::chrono types grrrr)
+
 // Command interface: task actions are executed through one entry point.
 struct TaskCommand {
 	virtual ~TaskCommand() = default;
@@ -29,10 +32,10 @@ public:
 
 	void execute(task_controller& controller) override {
 		if (index_) {
-			log::info() << "Edited task " << *index_ << '\n';
+			log::info("Edited task {}", *index_);
 			controller.edit_task(*index_, input_.name, input_.priority, input_.due);
 		} else {
-			log::info() << "Created task\n";
+			log::info("Created task");
 			controller.add_task(input_.name, input_.priority, input_.due);
 		}
 	}
@@ -47,7 +50,7 @@ public:
 	explicit DeleteTaskCommand(std::size_t index) : index_(index) {}
 
 	void execute(task_controller& controller) override {
-		log::warn() << "Deleted task " << index_ << '\n';
+		log::info("Deleted task {}", index_);
 		controller.delete_task(index_);
 	}
 
@@ -61,7 +64,7 @@ public:
 		: index_(index), completed_(completed) {}
 
 	void execute(task_controller& controller) override {
-		log::info() << "Set task " << index_ << " completion to " << completed_ << '\n';
+		log::info("Set task {} completion to {}", index_, completed_);
 		controller.set_completed(index_, completed_);
 	}
 

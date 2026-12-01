@@ -8,6 +8,7 @@
 #include <FL/fl_ask.H>
 #include <FL/fl_draw.H>
 
+#include "log.hpp"
 #include "task_view.hpp"
 #include "task_command.hpp"
 

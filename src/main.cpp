@@ -9,54 +9,39 @@
 #include "task_view.hpp"
 
 int main(int argc, char **argv) {
-	{
-		log::debug() << "Starting " << argv[0] << '\n';
-	}
+	log::debug("Starting {}", argv[0]);
 	// Load tasks from todo.txt
 	std::vector<task> tasks{};
-	{
-		log::debug() << "Reading todo.txt\n";
-	}
+	log::debug("Loading tasks from todo.txt");
 	std::ifstream itodo{"todo.txt", std::ios::app};
 	if (!itodo.is_open()) {
-		constexpr auto msg = "Could not open todo.txt for reading\n";
-		log::error() << msg;
-		fputs(msg, stderr);
+		log::error("Could not open todo.txt for reading");
 		return 1;
-	}
-	{
-		log::debug() << "Parsing todo.txt\n";
 	}
 	auto linenr = 1u;
 	for (std::string line; getline(itodo, line); ++linenr) {
 		try {
 			tasks.emplace_back(task::parse(line));
 		} catch (std::invalid_argument &e) {
-			const auto msg = std::format("Syntax error in todo.txt on line {}: {}\n", linenr, e.what());
-			log::error() << msg;
-			log::debug() << line << '\n';
-			fputs(msg.c_str(), stderr);
+			log::error("Syntax error in todo.txt on line {}: {}", linenr, e.what());
+			log::debug("{}", line);
 			return 1;
 		}
 	}
 
+	log::debug("Creating controller");
 	task_controller c{tasks};
+	log::debug("Creating view");
 	task_view{c}.run();
 
 	// Save tasks to todo.txt
-	{
-		log::debug() << "Writing todo.txt\n";
-	}
+	log::debug("Saving tasks to todo.txt");
 	std::ofstream otodo{"todo.txt", std::ios::trunc};
 	if (!otodo.is_open()) {
-		constexpr auto msg = "Could not open todo.txt for writing\n";
-		log::error() << msg;
-		fputs(msg, stderr);
+		log::error("Could not open todo.txt for writing");
 		return 1;
 	}
 	for (const auto &task : tasks) otodo << std::format("{}\n", task);
-	{
-		log::debug() << "Terminating " << argv[0] << '\n';
-	}
+	log::debug("Terminating {}", argv[0]);
 	return 0;
 }
