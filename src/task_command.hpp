@@ -9,9 +9,6 @@
 #include "log.hpp"
 #include "task_controller.hpp"
 
-// TODO(fawn): Log actual task info rather than useless indicies (Clang
-// doesn't implement std::formatter for std::chrono types grrrr)
-
 // Command interface: task actions are executed through one entry point.
 struct TaskCommand {
 	virtual ~TaskCommand() = default;
@@ -24,6 +21,28 @@ struct TaskInput {
 	std::optional<std::chrono::sys_seconds> due;
 };
 
+template<>
+struct std::formatter<TaskInput> {
+	static constexpr auto parse(std::format_parse_context& ctx) {
+		return ctx.begin();
+	}
+
+	/// @brief Formats a @ref TaskInput
+	static auto format(const TaskInput& t, std::format_context& ctx)  {
+		const auto priority = t.priority
+			? std::format("({}) ", *t.priority)
+			: "";
+		const auto due_date = t.due
+			? std::format("due:{:%FT%TZ} ", *t.due)
+			: "";
+		return std::format_to(ctx.out(), "{}{}{}",
+			priority,
+			due_date,
+			t.name
+		);
+	}
+};
+
 // No index means create; an existing index means edit.
 class SaveTaskCommand final : public TaskCommand {
 public:
@@ -32,10 +51,10 @@ public:
 
 	void execute(task_controller& controller) override {
 		if (index_) {
-			log::info("Edited task {}", *index_);
+			log::info("Edited task {}: {}", *index_, input_);
 			controller.edit_task(*index_, input_.name, input_.priority, input_.due);
 		} else {
-			log::info("Created task");
+			log::info("Created task: {}", input_);
 			controller.add_task(input_.name, input_.priority, input_.due);
 		}
 	}
