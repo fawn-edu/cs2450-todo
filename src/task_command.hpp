@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "log.hpp"
 #include "task_controller.hpp"
 
 // Command interface: task actions are executed through one entry point.
@@ -28,8 +29,10 @@ public:
 
 	void execute(task_controller& controller) override {
 		if (index_) {
+			log::info() << "Edited task " << *index_ << '\n';
 			controller.edit_task(*index_, input_.name, input_.priority, input_.due);
 		} else {
+			log::info() << "Created task\n";
 			controller.add_task(input_.name, input_.priority, input_.due);
 		}
 	}
@@ -44,6 +47,7 @@ public:
 	explicit DeleteTaskCommand(std::size_t index) : index_(index) {}
 
 	void execute(task_controller& controller) override {
+		log::warn() << "Deleted task " << index_ << '\n';
 		controller.delete_task(index_);
 	}
 
@@ -57,6 +61,7 @@ public:
 		: index_(index), completed_(completed) {}
 
 	void execute(task_controller& controller) override {
+		log::info() << "Set task " << index_ << " completion to " << completed_ << '\n';
 		controller.set_completed(index_, completed_);
 	}
 

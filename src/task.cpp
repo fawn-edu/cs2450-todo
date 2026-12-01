@@ -4,6 +4,7 @@
 #include <ctime>
 #include <stdexcept>
 #include <string>
+#include "log.hpp"
 #include "task.hpp"
 
 using std::string_view, std::operator""sv;
